@@ -12,6 +12,7 @@ function stableHash(s) { let h = 1469598103934665603n; const M = (1n << 64n) - 1
 const nowISO = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 const fmtD = s => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }); };
 const usd = n => n >= 1e9 ? "US$ " + (n / 1e9).toFixed(1) + " B" : n >= 1e6 ? "US$ " + (n / 1e6).toFixed(0) + " M" : "US$ " + Math.round(n || 0).toLocaleString("es-CL");
+const usdM = n => n >= 1000 ? "US$ " + (n / 1000).toFixed(1) + " B" : "US$ " + Math.round(n) + " M";
 const pkey = p => p.origKey || (p.emp + "|" + p.proy);
 
 // ---------- acceso: descifra la base con la clave del equipo ----------
@@ -155,7 +156,7 @@ function vPanel() {
   const pipe = L.reduce((s, p) => { const a = acct(p); return s + (a.valorUSD || 0) * (a.probabilidad || 0) / 100; }, 0);
   return `<div class="kpis"><div class="kpi" onclick="go('clientes')"><small>Proyectos</small><div>${L.length}</div></div>
   <div class="kpi" onclick="go('clientes')"><small>Empresas</small><div>${emp.size}</div></div>
-  <div class="kpi"><small>Inversión total</small><div>${usd(inv)}</div></div>
+  <div class="kpi"><small>Inversión total</small><div>${usdM(inv)}</div></div>
   <div class="kpi" onclick="go('pipeline')"><small>Pipeline ponderado</small><div>${usd(pipe)}</div></div>
   <div class="kpi" onclick="go('seguimiento')"><small>Registros de seguimiento</small><div>${vis}</div></div></div>
   <div class="card"><h3>Embudo por etapa</h3>${ETAPAS.map(([e]) => `<div class="hb" onclick="S.f.etapa='${e}';go('clientes')"><span>${e}</span><em><i style="width:${por[e] / max * 100}%"></i></em><b>${por[e]}</b></div>`).join("")}</div>
@@ -163,7 +164,7 @@ function vPanel() {
 }
 function tabla(L) {
   return `<table><tr><th>Puntaje</th><th>Empresa</th><th>Proyecto</th><th>País</th><th>Segmento</th><th>Etapa</th><th>Inversión</th></tr>${L.map(p => `<tr class="row" data-k="${esc(pkey(p))}" onclick="abrirD(this.dataset.k)">
-  <td><span class="sc">${p.sc}</span></td><td><b>${esc(p.emp)}</b></td><td>${esc(p.proy.slice(0, 90))}</td><td>${esc(p.pais)}</td><td>${esc(p.seg)}</td><td><span class="tag y">${esc(acct(p).etapa)}</span></td><td>${p.inv ? usd(p.inv) : "—"}</td></tr>`).join("")}</table>`;
+  <td><span class="sc">${p.sc}</span></td><td><b>${esc(p.emp)}</b></td><td>${esc(p.proy.slice(0, 90))}</td><td>${esc(p.pais)}</td><td>${esc(p.seg)}</td><td><span class="tag y">${esc(acct(p).etapa)}</span></td><td>${p.inv ? usdM(p.inv) : "—"}</td></tr>`).join("")}</table>`;
 }
 function vClientes() { const L = filtrados(); return `<div class="card"><h3>${L.length} proyectos</h3>${tabla(L.slice(0, 400))}</div>`; }
 function vManuales() { const L = filtrados().filter(p => p.source === "Manual"); return `<div class="card"><h3>Proyectos agregados a mano (${L.length})</h3>${L.length ? tabla(L) : '<span class="mut">Aún no hay. Se crean desde la app del iPhone (Clientes → +).</span>'}</div>`; }
@@ -189,7 +190,7 @@ window.abrirD = (k, refresh) => {
   const hist = visitsOf(k).map(v => `<div class="it" style="border-bottom:1px solid #1d1d20;padding:8px 0"><small class="mut">${fmtD(v.fecha)} · <b>${esc(v.autor)}</b></small> <a class="mut" style="cursor:pointer;float:right" onclick="eliminarVisita('${v.id}')">eliminar</a><div style="white-space:pre-wrap">${esc(v.comentarios)}</div></div>`).join("") || '<span class="mut">Sin comentarios</span>';
   const ta = $("#cmt"), keepTxt = refresh && ta ? ta.value : "";
   $("#dbody").innerHTML = `<h2>${esc(p.emp)}</h2><div class="mut">${esc(p.proy)}</div>
-  <div style="margin:10px 0"><span class="sc">${p.sc}</span> <span class="tag">${esc(p.pais)}</span> <span class="tag">${esc(p.seg)}</span> ${p.inv ? `<span class="tag y">${usd(p.inv)}</span>` : ""}</div>
+  <div style="margin:10px 0"><span class="sc">${p.sc}</span> <span class="tag">${esc(p.pais)}</span> <span class="tag">${esc(p.seg)}</span> ${p.inv ? `<span class="tag y">${usdM(p.inv)}</span>` : ""}</div>
   <div class="f"><label class="mut">Etapa</label><select onchange="moverEtapa(S.prospects.find(x=>pkey(x)===S.open),this.value)">${ETAPAS.map(([e]) => `<option ${e === a.etapa ? "selected" : ""}>${e}</option>`).join("")}</select></div>
   <h3>De qué trata</h3><p>${esc(p.des || "—")}</p><dl class="dl"><dt>Capacidad</dt><dd>${esc(p.cap || "—")}</dd><dt>Ubicación</dt><dd>${esc([p.reg, p.com].filter(Boolean).join(", ") || "—")}</dd><dt>Obras</dt><dd>${esc(p.obras || "—")}</dd><dt>Situación</dt><dd style="white-space:pre-wrap">${esc(p.sit || "—")}</dd></dl>
   ${p.url ? `<a class="btn g" target="_blank" rel="noopener" href="${esc(p.url)}">Abrir fuente</a>` : ""}
